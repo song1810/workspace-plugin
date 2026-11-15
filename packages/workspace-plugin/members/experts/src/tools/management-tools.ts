@@ -269,9 +269,17 @@ function renderResult(summary: string, value: unknown, draftUrl?: string) {
 
 function shellQuote(value: string): string { return "'" + value.replaceAll("'", "'\\''") + "'"; }
 async function nativeTool(ctx: Context, exec: ToolRunContext, name: string, args: object, suffix: string) {
-  const result = await ctx.tools.execute({ name, arguments: args, agent: exec.agent, signal: exec.signal, parent: exec.token, rootCallId: exec.rootCallId, callId: `${exec.callId}-${suffix}` as ToolRunContext['callId'] });
+  const callId = `${exec.callId}-${suffix}` as ToolRunContext['callId'];
+  const batch = await ctx.tools.execute({
+    calls: [{ type: 'tool-call', id: callId, name, arguments: JSON.stringify(args) }],
+    signal: exec.signal,
+    ...(exec.agent === undefined ? {} : { agent: exec.agent }),
+    ...(exec.toolSet === undefined ? {} : { toolSet: exec.toolSet }),
+  });
+  const result = batch.results.find(item => item.callId === callId)?.result;
+  if (result === undefined) throw new ExpertsError('experts/outcome-unknown', `原生工具${name}没有返回执行结果，请稍后核对。`);
   if (result.isError) throw new ExpertsError('experts/forbidden', `原生工具${name}拒绝操作：${result.error.message}`);
-  for (const context of result.additionalContexts ?? []) exec.deferContext(context);
+  for (const context of batch.additionalContexts) exec.deferContext(context);
   return result;
 }
 async function workspaceTarget(ctx: Context, exec: ToolRunContext, path: string) {

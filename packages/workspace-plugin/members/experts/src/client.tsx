@@ -5,7 +5,7 @@ import { parseDocument } from 'yaml';
 import type { Context } from '@deepseek-ai/cordis';
 import type {} from '@deepseek-ai/dsh-client-connection/client';
 import type {} from '@deepseek-ai/dsh-api-session-controller/client';
-import type { ISessions } from '@deepseek-ai/dsh-api-session-controller/client';
+import type { ISessions, SessionListState } from '@deepseek-ai/dsh-api-session-controller/client';
 import type {} from '@deepseek-ai/dsh-client-ui-conversation/client';
 import type {} from '@deepseek-ai/dsh-api-workspace-controller/client';
 import type {} from '@deepseek-ai/dsh-client-ui-layout/client';
@@ -82,8 +82,8 @@ export function apply(ctx: Context): void {
   // alpha.2: the list snapshot has no `current`; the shown Session derives from the
   // view owner's mainView retention (same rule as the official ui-session publishMain).
   const resolveWorkspace = () => {
-    const sessionState = sessions.list.getSnapshot();
-    const currentId = Object.values(sessionState.byId).find(row => (row.retainedBy.mainView ?? 0) > 0)?.id;
+    const sessionState: SessionListState = sessions.list.getSnapshot();
+    const currentId = sessionState.ids.map(id => sessionState.byId[id]).find(row => (row.retainedBy.mainView ?? 0) > 0)?.id;
     const workspaces = ctx.workspaces.list.getSnapshot().items;
     return (currentId ? workspaces.find(row => row.sessionIds.includes(currentId)) : undefined)
       ?? workspaces.find(row => row.path === (currentId ? sessionState.byId[currentId]?.cwd : undefined))

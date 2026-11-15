@@ -13,13 +13,15 @@ import { spawnSync } from 'node:child_process'
 import { cpSync, existsSync, mkdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { decouplePackageTree } from './decouple-dsh-versions.mjs'
 
-const root = 'E:/wd8'
+const root = dirname(dirname(fileURLToPath(import.meta.url)))
 const target = join(root, 'packages/workspace-plugin')
 const argv = process.argv.slice(2)
 const outIndex = argv.indexOf('--out')
 const out = outIndex === -1
-  ? 'E:/Cursor/deepseek-harness-dsh/workspace-plugin-single/workspace-plugin-0.1.0-selfcontained.zip'
+  ? join(root, 'artifacts/workspace-plugin-0.2.13-selfcontained.zip')
   : argv[outIndex + 1]
 if (out === undefined) throw new Error('--out needs a path')
 
@@ -48,6 +50,13 @@ if (!(argv.includes('--skip-install') && existsSync(join(target, 'node_modules')
   // `npm` is a .cmd shim on Windows, which Node can only start through a shell.
   run('npm', ['install', '--omit=dev', '--legacy-peer-deps', '--no-audit', '--no-fund'], target, true)
 }
+
+// Runtime compatibility belongs to behavior, not to a package-manager pin. Keep the
+// exact packages that were installed, but remove release-specific constraints from
+// the plugin root and every vendored official package. DSH can then boot the plugin
+// on a later release; an actual API break remains a code fix in this repository.
+const decoupled = decouplePackageTree(target)
+console.log(`decoupled runtime metadata: ${decoupled.constraints} constraints in ${decoupled.files} manifests`)
 
 // Stage only what an install needs. Since the members' sources live inside the same
 // package directory, zipping it whole would ship their sources and their own

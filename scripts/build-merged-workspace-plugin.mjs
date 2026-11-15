@@ -6,11 +6,16 @@
  * Usage: node scripts/build-merged-workspace-plugin.mjs
  */
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
 
-const root = 'E:/wd8'
+const root = resolveSourceRoot()
 const target = join(root, 'packages/workspace-plugin')
+
+function resolveSourceRoot() {
+  return dirname(dirname(fileURLToPath(import.meta.url)))
+}
 
 /**
  * Version of the package this build produces. It is a single source on purpose: an earlier
@@ -19,7 +24,7 @@ const target = join(root, 'packages/workspace-plugin')
  * apart. Override for a one-off build with `--version <x>`.
  */
 const versionFlag = process.argv.indexOf('--version')
-const VERSION = versionFlag === -1 ? '0.2.11' : (process.argv[versionFlag + 1] ?? '0.2.11')
+const VERSION = versionFlag === -1 ? '0.2.13' : (process.argv[versionFlag + 1] ?? '0.2.13')
 
 /**
  * Rewrite the asset URLs a member's code computes with `import.meta.url`.
@@ -125,7 +130,12 @@ for (const name of Object.keys(dependencies)) delete peerDependencies[name]
 // silently excludes every 0.2.x runtime.)
 const SUPPORTED_OFFICIAL_RANGE = '*'
 for (const name of Object.keys(peerDependencies)) {
-  if (name === '@deepseek-ai/dsh' || name.startsWith('@deepseek-ai/dsh-')) {
+  if (
+    name === '@deepseek-ai/cordis'
+    || name.startsWith('@deepseek-ai/cordis-')
+    || name === '@deepseek-ai/dsh'
+    || name.startsWith('@deepseek-ai/dsh-')
+  ) {
     peerDependencies[name] = SUPPORTED_OFFICIAL_RANGE
   }
 }

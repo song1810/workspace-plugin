@@ -5,9 +5,13 @@ import { registerExpertExecutionGuard } from '../dist/runtime/execution-guard.js
 test('a standard root ignores a stale expert preset on a derived session', async () => {
   const handlers = new Map();
   let identityCalls = 0;
+  const agent = { ctx: {}, session: { header: { agentPreset: 'wd-exp-stale-team' } } };
   const ctx = {
     on(event, handler) { handlers.set(event, handler); },
-    agentTeams: { tryMembership: () => undefined },
+    subagents: {
+      rootOf: value => value,
+      namesOf: () => ({ self: 'lead' }),
+    },
     agentPresets: { composedPreset: () => 'standard' },
     effect() {},
     workspaceIdentity: {
@@ -23,7 +27,6 @@ test('a standard root ignores a stale expert preset on a derived session', async
     },
   };
   registerExpertExecutionGuard(ctx);
-  const agent = { ctx: {}, session: { header: { agentPreset: 'wd-exp-stale-team' } } };
   let continued = false;
   await handlers.get('agent/pre-step')({ agent, signal: undefined }, () => { continued = true; });
   assert.equal(continued, true);

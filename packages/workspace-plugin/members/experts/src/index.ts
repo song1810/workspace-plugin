@@ -6,6 +6,8 @@ import { Context } from '@deepseek-ai/cordis';
 import type {} from '@deepseek-ai/dsh-skill';
 import type {} from '@deepseek-ai/dsh-client-connection';
 import type {} from '@deepseek-ai/dsh-tools';
+import type {} from '@deepseek-ai/dsh-subagent';
+import type {} from '@deepseek-ai/dsh-agent-team';
 import { ExpertsManager } from './services/experts-manager.js';
 import { registerExpertsConnection } from './services/connection-api.js';
 import { registerExpertManagementTools } from './tools/management-tools.js';
@@ -31,7 +33,7 @@ export const name = 'workspace-plugin-experts';
 export const inject = [
   'loader', 'storageDomain', 'agentPresets', 'sessionController',
   'workspaceIdentity', 'workspaceAccess', 'workspaceAudit', 'workspaceSessionAccess', 'workspaceSkills',
-  'connection', 'tools', 'skills', 'agents', 'agentTeams', 'sessionQuery', 'fs',
+  'connection', 'tools', 'skills', 'agents', 'agentTeams', 'subagents', 'sessionQuery', 'fs',
 ];
 
 /**

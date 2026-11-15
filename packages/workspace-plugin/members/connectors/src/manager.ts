@@ -166,8 +166,16 @@ export class ConnectorManager extends Service implements ConnectorManagementServ
     try {
       const agent = { id: `workspace-connector-health-${randomUUID()}` } as never;
       const call = async (name: string, args: JsonRecord) => {
-        const output = await this.ctx.tools.execute({ name, arguments: args, callId: randomUUID() as never, agent, signal: signal ?? new AbortController().signal });
-        if (output.isError) throw output.error; return record(output.value) ?? {};
+        const callId = randomUUID() as Parameters<typeof this.ctx.tools.execute>[0]['calls'][number]['id'];
+        const batch = await this.ctx.tools.execute({
+          calls: [{ type: 'tool-call', id: callId, name, arguments: JSON.stringify(args) }],
+          agent,
+          signal: signal ?? new AbortController().signal,
+        });
+        const output = batch.results.find(item => item.callId === callId)?.result;
+        if (output === undefined) throw new Error(`原生工具 ${name} 没有返回执行结果。`);
+        if (output.isError) throw output.error;
+        return record(output.value) ?? {};
       };
       // Resources are optional MCP capabilities. A server with working tools must not
       // be reported offline only because it does not expose resource endpoints.

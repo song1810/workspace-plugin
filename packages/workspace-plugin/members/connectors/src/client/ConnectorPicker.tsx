@@ -18,7 +18,7 @@ type Props = PropsRuntime<'conversation.input.left'> & { management: ConnectorMa
 export function ConnectorPicker({ management, openManagement, sessionId, useSession }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const initializedBlankSession = useRef<string | undefined>(undefined);
-  const blankSession = useSession(snapshot => snapshot.blank);
+  const blankSession = useSession((snapshot: { blank: boolean }) => snapshot.blank);
   const [open, setOpen] = useState(false);
   const [rows, setRows] = useState<readonly ConnectorSummary[]>([]);
   const [selectedIds, setSelectedIds] = useState<readonly string[]>([]);
